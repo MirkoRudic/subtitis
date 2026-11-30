@@ -38,6 +38,9 @@ from typing import Any
 
 from . import config as cfg
 from .config import ROOT_DIR
+from .applog import get as _get_log
+
+log = _get_log("desktop")
 
 HERE = Path(__file__).resolve().parent
 ICON_PATH = HERE / "web" / "static" / "subtitis.ico"
@@ -230,7 +233,7 @@ def run(
     say(choice.line(host))
     if choice.running:
         url = url_for(host, port)
-        if open_browser:
+        if open_browser and not show_running(url):
             open_window(url)
         return 0
 
@@ -263,7 +266,10 @@ def run(
 
     url = url_for(host, port)
     say(f"Subtitis radi: {url}")
-    if open_browser:
+    from . import appwindow
+    own = sys.platform == "win32" and "--edge" not in sys.argv and appwindow.available()
+    log.info("prozor: %s", "sopstveni (WebView2)" if own else "Edge --app")
+    if open_browser and not own:
         open_window(url)
 
     try:
@@ -277,7 +283,10 @@ def run(
         return 0
 
     def on_open(icon: Any, item: Any) -> None:
-        open_window(url)
+        if own:
+            appwindow.show()
+        else:
+            open_window(url)
 
     def on_quit(icon: Any, item: Any) -> None:
         server.should_exit = True
@@ -293,6 +302,69 @@ def run(
         ),
     )
     api.SHUTDOWN = lambda: on_quit(icon, None)
+    if own:
+        return _own_window(url, icon, server, open_browser, thread)
     icon.run()          # blokira do „Izađi"
+    thread.join(timeout=5.0)
+    return 0
+
+
+def show_running(url: str) -> bool:
+    """Subtitis koji već radi ima sopstveni prozor: neka dođe napred."""
+    import urllib.request
+
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/api/prikazi", data=b"{}", method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return b'"ok":true' in r.read().replace(b" ", b"")
+    except Exception:
+        return False
+
+
+def _own_window(url: str, icon: Any, server: Any, show: bool, thread: threading.Thread) -> int:
+    """P3: sopstveni prozor na glavnoj niti, ikonica u svojoj. X gasi Subtitis (P4), osim kad obrada radi
+    ili je u Podešavanjima „ostani pored sata kad se zatvori“: tada se prozor samo sakrije."""
+    from . import appupdate, appwindow
+    from .web import api
+
+    quitting = {"v": False}
+
+    def quit_all() -> None:
+        quitting["v"] = True
+        server.should_exit = True
+        icon.stop()
+        appwindow.destroy()
+
+    def closing() -> bool:
+        if quitting["v"]:
+            return True
+        keep = cfg.close_to_tray()
+        try:
+            keep = keep or appupdate.busy()
+        except Exception as e:  # noqa: BLE001 — baza zauzeta: radije sakrij nego ugasi posao
+            log.warning("provera obrade: %s", e)
+            keep = True
+        if keep:
+            threading.Thread(target=appwindow.hide, name="prozor-sakrij", daemon=True).start()
+            return False
+        quitting["v"] = True
+        server.should_exit = True
+        icon.stop()
+        return True
+
+    api.SHUTDOWN = quit_all
+    api.SHOW = appwindow.show
+    appupdate.VISIBLE = appwindow.visible
+    icon.run_detached()
+    try:
+        appwindow.run(url, "Subtitis", ICON_PATH, ROOT_DIR / "data" / "webview", hidden=not show, closing=closing)
+    except Exception:
+        log.exception("sopstveni prozor nije uspeo, Edge --app")
+        api.SHOW = None
+        appupdate.VISIBLE = None
+        open_window(url)
+        thread.join()
+        return 0
     thread.join(timeout=5.0)
     return 0

@@ -7,7 +7,8 @@ Detaljan opis rada, merenja i odluka je u `document/` (projektni dokument) i `RE
 SRT titlovi iz audio i video snimaka i njihov prevod, lokalno na Windows-u (NVIDIA 12 GB VRAM). Zvuk, prepisi i prevodi ne napuštaju računar.
 
 ## 1. Pokretanje
-- Dvoklik na prečicu Subtitis → server i obrada u istom procesu, prozor bez adresne trake, ikonica pored sata (Otvori / Izađi).
+- Dvoklik na prečicu Subtitis → server i obrada u istom procesu, sopstveni prozor app (WebView2; Edge bez adresne trake ako WebView2 nije dostupan), ikonica pored sata (Otvori / Izađi). Prečica dok Subtitis radi → isti prozor dođe napred.
+- X na prozoru → Subtitis se ugasi. Dok obrada radi, ili uz Podešavanja → Prozor → „ostani pored sata kad se zatvori“, X samo sakrije prozor.
 - Drugi klik → otvara se postojeći prozor, druga instanca se ne diže.
 - Port 8010; ako ga drži tuđa aplikacija, ide se na sledeći slobodan i to se kaže.
 

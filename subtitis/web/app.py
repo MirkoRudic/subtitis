@@ -1292,6 +1292,7 @@ def settings_page(request: Request, saved: str | None = None) -> Any:
                 "llm_model": cfg.llm_model(),
                 "source_wav_ttl_days": cfg.source_wav_ttl_days(),
                 "auto_punctuate": cfg.auto_punctuate(),
+                "close_to_tray": cfg.close_to_tray(),
                 "new_project_glossary": cfg.new_project_glossary(),
                 "translation_pivot": cfg.translation_pivot(),
             },
@@ -1406,6 +1407,7 @@ def save_settings_form(
     llm_model: str = Form(...),
     source_wav_ttl_days: int = Form(...),
     auto_punctuate: str = Form(""),
+    close_to_tray: str = Form(""),
     new_project_glossary: str = Form("default"),
     translation_pivot: str = Form(""),
 ) -> Any:
@@ -1433,6 +1435,7 @@ def save_settings_form(
         "llm_model": llm_model.strip(),
         "source_wav_ttl_days": source_wav_ttl_days,
         "auto_punctuate": auto_punctuate == "on",
+        "close_to_tray": close_to_tray == "on",
         "new_project_glossary": new_project_glossary,
         "translation_pivot": translation_pivot,
     })

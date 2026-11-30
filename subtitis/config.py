@@ -122,6 +122,15 @@ def auto_punctuate() -> bool:
     return bool(val)
 
 
+#: X na prozoru: False = Subtitis se gasi (P4), True = ostaje pored sata (prozor se sakrije).
+#: Dok obrada radi, X uvek samo sakrije prozor.
+def close_to_tray() -> bool:
+    val = setting("close_to_tray", default=False)
+    if isinstance(val, str):
+        return val.strip().lower() in ("1", "true", "yes", "on")
+    return bool(val)
+
+
 #: Pivot jezik po jezičkom paru: `"sr->fr": "en"` znači sr -> en -> fr.
 #: `None` (ili odsustvo ključa) znači direktan prevod.
 #:
@@ -300,6 +309,7 @@ EDITABLE_SETTINGS: dict[str, type] = {
     "llm_model": str,
     "source_wav_ttl_days": int,
     "auto_punctuate": bool,
+    "close_to_tray": bool,
     "profiles_version": int,
     "new_project_glossary": str,
     "translation_pivot": str,

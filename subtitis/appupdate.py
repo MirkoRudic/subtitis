@@ -101,14 +101,21 @@ def restart() -> None:
     env = dict(os.environ, **{WAIT_PORT_ENV: str(STATE.get("port") or "")})
     exe = Path(sys.executable)
     w = exe.with_name("pythonw.exe")
-    subprocess.Popen([str(w if w.exists() else exe), "-m", "subtitis", "desktop", "--no-open"], cwd=ROOT_DIR,
+    # sopstveni prozor umire sa starim procesom: novi ga otvara ako je bio otvoren
+    args = ["desktop"] if (VISIBLE and VISIBLE()) else ["desktop", "--no-open"]
+    subprocess.Popen([str(w if w.exists() else exe), "-m", "subtitis", *args], cwd=ROOT_DIR,
                      env=env, creationflags=NOWIN | DETACH, close_fds=True)
     log.info("restart posle ažuriranja")
     if api.SHUTDOWN:
         api.SHUTDOWN()
 
 
+VISIBLE = None   # sopstveni prozor (appwindow.visible): sakriven prozor i dalje pita /worker/status
+
+
 def window_open() -> bool:
+    if VISIBLE:
+        return bool(VISIBLE())
     return time.time() - STATE["seen"] < 300
 
 

@@ -52,6 +52,8 @@ FLAG_KINDS = ("izmisljeno", "neprevedeno", "lici_na_original", "nesigurno",
 #: `desktop.run` i `cli.serve`. Bez toga (`TestClient`, ručni uvicorn)
 #: `/api/shutdown` kaže da ne može.
 SHUTDOWN: Callable[[], None] | None = None
+#: Sopstveni prozor (appwindow.show): drugi start ga dovodi napred — postavlja `desktop.run`.
+SHOW: Callable[[], Any] | None = None
 
 LOCAL = {"127.0.0.1", "::1", "localhost"}
 
@@ -97,6 +99,16 @@ def queue_info() -> dict[str, Any]:
 
 class ShutdownIn(BaseModel):
     force: bool = False
+
+
+@app.post("/api/prikazi")
+def prikazi(request: Request) -> Any:
+    """Drugi start (prečica dok Subtitis radi) dovodi sopstveni prozor napred."""
+    _local_only(request)
+    if SHOW is None:
+        return {"ok": False}
+    SHOW()
+    return {"ok": True}
 
 
 @app.post("/api/shutdown")
