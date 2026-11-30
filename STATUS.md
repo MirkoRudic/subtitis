@@ -3,7 +3,7 @@
 Svaki krug ima red u `CHANGELOG.md`; merenja u `merenja/dnevnik.md`. Ovde je samo sažetak.
 
 ## Gde smo
-- Verzija 1.7.0, Krug 34 (30.11.): sopstveni prozor (WebView2, P3), X gasi osim dok obrada radi (P4).
+- Verzija 1.7.1, Krug 35 (30.11.): sopstveni prozor (WebView2, P3); X gasi, a dok obrada radi pita Nastavi u pozadini / Prekini i ugasi / Otkaži (P4).
 - Verzija 1.6.1, Krug 33 (24.11.): zajednička pravila — prozor bez adresne trake, dnevnik, Podešavanja (Dnevnik, O programu, Verzija, Deinstaliraj).
 - Krug 28–31 (20.10.): MCP server (Claude sam pokreće alat, poslove, testove), CSRF i putanje, duge radnje u pozadini.
 

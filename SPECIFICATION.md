@@ -8,7 +8,8 @@ SRT titlovi iz audio i video snimaka i njihov prevod, lokalno na Windows-u (NVID
 
 ## 1. Pokretanje
 - Dvoklik na prečicu Subtitis → server i obrada u istom procesu, sopstveni prozor app (WebView2; Edge bez adresne trake ako WebView2 nije dostupan), ikonica pored sata (Otvori / Izađi). Prečica dok Subtitis radi → isti prozor dođe napred.
-- X na prozoru → Subtitis se ugasi. Dok obrada radi, ili uz Podešavanja → Prozor → „ostani pored sata kad se zatvori“, X samo sakrije prozor.
+- X na prozoru → Subtitis se ugasi. Uz Podešavanja → Prozor → „ostani pored sata kad se zatvori“ X samo sakrije prozor.
+- X dok obrada radi → prozor ostaje i pita „Obrada traje“: Nastavi u pozadini (prozor se sakrije, obrada radi dalje) / Prekini i ugasi / Otkaži.
 - Drugi klik → otvara se postojeći prozor, druga instanca se ne diže.
 - Port 8010; ako ga drži tuđa aplikacija, ide se na sledeći slobodan i to se kaže.
 

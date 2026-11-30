@@ -323,8 +323,9 @@ def show_running(url: str) -> bool:
 
 
 def _own_window(url: str, icon: Any, server: Any, show: bool, thread: threading.Thread) -> int:
-    """P3: sopstveni prozor na glavnoj niti, ikonica u svojoj. X gasi Subtitis (P4), osim kad obrada radi
-    ili je u Podešavanjima „ostani pored sata kad se zatvori“: tada se prozor samo sakrije."""
+    """P3: sopstveni prozor na glavnoj niti, ikonica u svojoj. X gasi Subtitis (P4). Uz Podešavanja „ostani
+    pored sata kad se zatvori“ prozor se samo sakrije; dok obrada radi, prozor ostaje i pita (Nastavi u
+    pozadini / Prekini i ugasi / Otkaži), kao programi za render."""
     from . import appupdate, appwindow
     from .web import api
 
@@ -339,14 +340,16 @@ def _own_window(url: str, icon: Any, server: Any, show: bool, thread: threading.
     def closing() -> bool:
         if quitting["v"]:
             return True
-        keep = cfg.close_to_tray()
-        try:
-            keep = keep or appupdate.busy()
-        except Exception as e:  # noqa: BLE001 — baza zauzeta: radije sakrij nego ugasi posao
-            log.warning("provera obrade: %s", e)
-            keep = True
-        if keep:
+        if cfg.close_to_tray():
             threading.Thread(target=appwindow.hide, name="prozor-sakrij", daemon=True).start()
+            return False
+        try:
+            busy = appupdate.busy()
+        except Exception as e:  # noqa: BLE001 — baza zauzeta: radije pitaj nego ugasi posao
+            log.warning("provera obrade: %s", e)
+            busy = True
+        if busy:
+            appwindow.js("window.subtitisBusyClose && window.subtitisBusyClose()")
             return False
         quitting["v"] = True
         server.should_exit = True
@@ -355,6 +358,8 @@ def _own_window(url: str, icon: Any, server: Any, show: bool, thread: threading.
 
     api.SHUTDOWN = quit_all
     api.SHOW = appwindow.show
+    api.HIDE = appwindow.hide
+    api.FORCE_QUIT = quit_all
     appupdate.VISIBLE = appwindow.visible
     icon.run_detached()
     try:

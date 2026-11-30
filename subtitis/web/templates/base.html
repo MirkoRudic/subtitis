@@ -77,6 +77,34 @@
   });
   window.addEventListener("resize", closePop);
 
+  // --- X dok obrada radi (P4): pokretač pita ovde, u našem prozoru --------
+  window.subtitisBusyClose = () => {
+    if (document.querySelector(".modal-back.busy-close")) return;
+    const back = document.createElement("div");
+    back.className = "modal-back busy-close";
+    back.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true">
+        <h2>Obrada traje</h2>
+        <div class="actions left"><button type="button" class="btn sm ghost" data-a="no">Otkaži</button>
+        <button type="button" class="btn sm danger" data-a="quit">Prekini i ugasi</button>
+        <button type="button" class="btn sm primary" data-a="bg">Nastavi u pozadini</button></div></div>`;
+    const done = (a) => {
+      back.remove(); document.removeEventListener("keydown", esc, true);
+      if (a === "bg" || a === "quit") {
+        fetch("/api/prozor", { method: "POST", headers: { "Content-Type": "application/json" },
+                               body: JSON.stringify({ action: a }) }).catch(() => {});
+      }
+    };
+    const esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done("no"); } };
+    back.addEventListener("click", (e) => {
+      if (e.target === back) return done("no");
+      const a = e.target.closest("[data-a]");
+      if (a) done(a.dataset.a);
+    });
+    document.addEventListener("keydown", esc, true);
+    document.body.appendChild(back);
+    back.querySelector('[data-a="bg"]').focus();
+  };
+
   // --- Potvrde: naš prozor, ne pregledačev prozor za potvrdu ------------
   // Dugme kaže šta radi; odustajanje prvo i mirno; Esc i klik van = odustani.
   function askConfirm({ title, body = "", ok = "Potvrdi", danger = false }) {

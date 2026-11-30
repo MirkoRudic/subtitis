@@ -54,6 +54,9 @@ FLAG_KINDS = ("izmisljeno", "neprevedeno", "lici_na_original", "nesigurno",
 SHUTDOWN: Callable[[], None] | None = None
 #: Sopstveni prozor (appwindow.show): drugi start ga dovodi napred — postavlja `desktop.run`.
 SHOW: Callable[[], Any] | None = None
+#: Sopstveni prozor: „Nastavi u pozadini“ (sakrij) i „Prekini i ugasi“ iz pitanja na X dok obrada radi.
+HIDE: Callable[[], Any] | None = None
+FORCE_QUIT: Callable[[], Any] | None = None
 
 LOCAL = {"127.0.0.1", "::1", "localhost"}
 
@@ -108,6 +111,21 @@ def prikazi(request: Request) -> Any:
     if SHOW is None:
         return {"ok": False}
     SHOW()
+    return {"ok": True}
+
+
+class ProzorIn(BaseModel):
+    action: str
+
+
+@app.post("/api/prozor")
+def prozor(body: ProzorIn, request: Request) -> Any:
+    """Odgovor na pitanje „Obrada traje“ posle X: `bg` sakrije prozor, `quit` prekida obradu i gasi."""
+    _local_only(request)
+    fn = {"bg": HIDE, "quit": FORCE_QUIT}.get(body.action)
+    if fn is None:
+        return {"ok": False}
+    threading.Timer(0.2, fn).start()
     return {"ok": True}
 
 
