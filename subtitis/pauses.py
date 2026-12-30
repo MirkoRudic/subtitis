@@ -43,6 +43,14 @@ VAD_MIN_SILENCE_MS = 100
 VAD_SPEECH_PAD_MS = 0
 SAMPLE_RATE = 16000
 
+#: Tišina po jačini zvuka (krug 36), samo za VREME natpisa: Silero propusti
+#: deo pauza (dah, šum uz govor). Ista mera kao ffmpeg `silencedetect`: svi
+#: uzorci ispod praga bar ENERGY_MIN_SILENCE. Prag je -35 dBFS, a za tih
+#: snimak niži (PEAK_HEADROOM_DB ispod vrha), da tih govor ne postane tišina.
+ENERGY_DB = -35.0
+PEAK_HEADROOM_DB = 32.0
+ENERGY_MIN_SILENCE = 0.30
+
 #: Tišina se pripisuje granici dve reči koja leži u njoj ili joj je najbliža,
 #: ali ne dalje od ovoliko sekundi. Whisper ume da razvuče reč preko tišine
 #: (`najvažnija` od 1,1 s sa tišinom u sredini): tada granice blizu nema i
@@ -56,6 +64,37 @@ class PausesFile(BaseModel):
     duration: float = 0.0
     #: tišine [početak, kraj] u sekundama, rastuće
     silences: list[tuple[float, float]] = Field(default_factory=list)
+    #: tišine po jačini zvuka; None = fajl je stariji od kruga 36
+    energy_silences: list[tuple[float, float]] | None = None
+
+
+def energy_silences(audio: Any) -> list[tuple[float, float]]:
+    """Tišine po jačini zvuka u `audio` (16 kHz mono, -1..1)."""
+    import numpy as np
+
+    level = np.abs(np.asarray(audio, dtype=np.float32))
+    if not level.size:
+        return []
+    peak = float(np.percentile(level, 99.9))
+    limit = min(10 ** (ENERGY_DB / 20), peak * 10 ** (-PEAK_HEADROOM_DB / 20))
+    quiet = np.concatenate(([False], level < limit, [False])).astype(np.int8)
+    edges = np.flatnonzero(np.diff(quiet))
+    return [
+        (round(a / SAMPLE_RATE, 3), round(b / SAMPLE_RATE, 3))
+        for a, b in zip(edges[::2].tolist(), edges[1::2].tolist())
+        if (b - a) / SAMPLE_RATE >= ENERGY_MIN_SILENCE
+    ]
+
+
+def merge(*lists: list[tuple[float, float]] | None) -> list[tuple[float, float]]:
+    """Unija tišina iz više izvora: preklopljene se spajaju."""
+    out: list[tuple[float, float]] = []
+    for s, e in sorted(span for spans in lists for span in spans or []):
+        if out and s <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], e))
+        else:
+            out.append((s, e))
+    return out
 
 
 def _model_id() -> dict[str, Any]:
@@ -88,6 +127,7 @@ def detect(wav: Path) -> PausesFile:
         made_with={"vad": "silero", **_model_id(), **opts, "sample_rate": SAMPLE_RATE},
         duration=round(len(audio) / SAMPLE_RATE, 3),
         silences=silences,
+        energy_silences=energy_silences(audio),
     )
 
 
@@ -114,9 +154,11 @@ def ensure(job_id: str, log: Callable[[str], None] | None = None) -> PausesFile 
     except Exception as e:  # noqa: BLE001 — oštećen fajl nije razlog za pad
         say(f"pauze: {PAUSES_FILE} se ne može pročitati ({e}) — prelamanje bez pauza.")
         return None
-    if have is not None:
-        return have
     wav = cfg.job_dir(job_id) / "source.wav"
+    if have is not None:
+        if have.energy_silences is None and wav.exists():
+            add_energy(job_id, have, say)
+        return have
     if not wav.exists():
         say(f"pauze: nema ni {PAUSES_FILE} ni source.wav — prelamanje bez pauza, kao pre kruga 19.")
         return None
@@ -131,6 +173,18 @@ def ensure(job_id: str, log: Callable[[str], None] | None = None) -> PausesFile 
     n = len(made.silences)
     say(f"pauze: {n} {plural(n, 'tišina', 'tišine', 'tišina')} iz source.wav u {PAUSES_FILE}.")
     return made
+
+
+def add_energy(job_id: str, have: PausesFile, say: Callable[[str], None]) -> None:
+    """Dopuni stariji `pauses.json` tišinama po jačini zvuka, dok zvuk postoji."""
+    try:
+        from faster_whisper.audio import decode_audio
+
+        wav = cfg.job_dir(job_id) / "source.wav"
+        have.energy_silences = energy_silences(decode_audio(str(wav), sampling_rate=SAMPLE_RATE))
+        cfg.write_json(path(job_id), have.model_dump())
+    except Exception as e:  # noqa: BLE001 — ostaju samo Silero tišine
+        say(f"pauze: tišine po jačini zvuka nisu izmerene ({e}).")
 
 
 def boundary_pauses(words: list[Word], silences: list[tuple[float, float]]) -> list[float]:

@@ -122,6 +122,14 @@ def auto_punctuate() -> bool:
     return bool(val)
 
 
+def silence_by_level() -> bool:
+    """Vreme natpisa i po tišini merenoj jačinom zvuka, ne samo Silerom (krug 36)."""
+    val = setting("silence_by_level", default=True)
+    if isinstance(val, str):
+        return val.strip().lower() not in ("0", "false", "no", "off")
+    return bool(val)
+
+
 #: X na prozoru: False = Subtitis se gasi (P4), True = ostaje pored sata (prozor se sakrije).
 #: Dok obrada radi, X uvek samo sakrije prozor.
 def close_to_tray() -> bool:
@@ -309,6 +317,7 @@ EDITABLE_SETTINGS: dict[str, type] = {
     "llm_model": str,
     "source_wav_ttl_days": int,
     "auto_punctuate": bool,
+    "silence_by_level": bool,
     "close_to_tray": bool,
     "profiles_version": int,
     "new_project_glossary": str,

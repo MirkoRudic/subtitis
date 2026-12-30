@@ -984,17 +984,21 @@ class SnapReport:
     starts: list[tuple[int, float]] = field(default_factory=list)  # (cue, pomeraj s)
     ends: list[tuple[int, float]] = field(default_factory=list)
     rejected: dict[str, int] = field(default_factory=lambda: {"trajanje": 0, "cps": 0, "praznina": 0})
+    held: int = 0  # prethodni natpis produžen do novog početka
 
 
 def snap_to_silences(
     cues: list[Cue], silences: list[tuple[float, float]], profile: Profile,
     *, min_blank: float, min_silence: float = SNAP_SILENCE_MIN, lead: float | None = None,
+    hold_previous: bool = False,
 ) -> SnapReport:
     """Pomeri ivice natpisa na ivice tišine (posle `apply_timing`).
 
     Ivica se ne pomera ako bi natpis pao ispod `min_duration`, prešao
     `max_cps`, ili ako bi prazan ekran do susednog natpisa bio kraći od
-    `min_blank` (treperenje je gore od teksta nad tišinom). Preklapanje ne
+    `min_blank` (treperenje je gore od teksta nad tišinom). Uz `hold_previous`
+    početak se tada ipak pomera, a prethodni natpis traje do njega (krug 36),
+    ako time ne prelazi `max_duration`. Preklapanje ne
     može da nastane: početak ide samo napred, kraj samo nazad.
     """
     rep = SnapReport()
@@ -1024,6 +1028,13 @@ def snap_to_silences(
             if a <= c.s + SNAP_EDGE_SLACK and b - c.s >= min_silence and b < c.e:
                 new_s = round(max(c.s, b - lead), 3)  # rezerva pred govorom
                 reason = why_not(k, new_s, c.e, "s")
+                if reason == "praznina" and hold_previous:
+                    prev = cues[k - 1]
+                    new_end = round(new_s - profile.min_gap, 3)
+                    if new_end >= prev.e and new_end - prev.s <= profile.max_duration + 1e-9:
+                        prev.e = new_end
+                        rep.held += 1
+                        reason = None
                 if reason:
                     rep.rejected[reason] += 1
                 else:

@@ -21,6 +21,9 @@ SRT titlovi iz audio i video snimaka i njihov prevod, lokalno na Windows-u (NVID
 - Profil preloma (tv / web / digital) menja samo prelom, bez ponovnog prepoznavanja.
 
 ## 3. Podešavanja (redom)
+
+Vreme titla → „titl čeka govor posle pauze“ (uključeno): natpis posle pauze ulazi kad govor počne (oko 0,15 s ranije), a ako bi ostao kratak prazan ekran, prethodni natpis traje do njega. Nije provereno na bučnom materijalu slušanjem.
+
 - Podrazumevane vrednosti, glosar novog projekta, interpunkcija, glosar.
 - **Dnevnik**: veličina, „Prikaži dnevnik" (filter, samo problemi), „Obriši starije od 30 dana".
 - **O programu**: šta radi, „Napravio Mirko Rudić sa Claude Opus 5.5 (Anthropic)", licenca MIT; „Više" → motori i licence.

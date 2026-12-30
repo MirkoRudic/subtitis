@@ -5,6 +5,7 @@ izveštajem. Ovo je sažetak istorije rada iz privatnog repozitorijuma, jedan
 red po krugu; javni repozitorijum počinje jednim commitom nad očišćenim stanjem
 (krug 17). Krugovi bez broja su radni dani između numerisanih krugova.
 
+- **Krug 36** (2026-12-30) — vreme natpisa i po tišini merenoj jačinom zvuka, uz produženje prethodnog natpisa umesto kratke praznine; prekidač Podešavanja → Vreme titla (`silence_by_level`); 1.7.4.
 - **Faze 1–3** (2026-08-12) — ASR pajplajn, prevod, dashboard; 497 testova.
 - **Krug 2** (2026-08-12) — kapija za punktuaciju (povlačenje, dozvole, malo slovo: 102 s → 60 s, 8 → 1 odbijen), elizija, srpski kao ciljni jezik; profil, opisi, pismo, dve kolone; desktop režim, poništavanje, prečice, autosnimanje, podešavanja; prečica nalazi Desktop preko Windows API-ja.
 - **2026-08-17** — bootstrap preko `pythonw` bez stdout-a uz crash log; transliteracija u jednom prolazu nad celim prevodom, provera jedinstvenog pisma; 732 testa.

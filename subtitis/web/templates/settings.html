@@ -103,6 +103,17 @@
 </section>
 
 <section class="panel">
+  <h3>Vreme titla</h3>
+  <div class="choice-list">
+    <label class="choice">
+      <input type="checkbox" name="silence_by_level" {% if values.silence_by_level %}checked{% endif %}>
+      <span class="choice-label">titl čeka govor posle pauze</span>
+      <span class="muted small">pauze se mere i po jačini zvuka</span>
+    </label>
+  </div>
+</section>
+
+<section class="panel">
   <h3>Prozor</h3>
   <div class="choice-list">
     <label class="choice">

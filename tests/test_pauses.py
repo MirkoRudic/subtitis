@@ -424,3 +424,31 @@ def test_rezerva_ulazi_u_proveru_praznine():
     cs = _cues((0.0, 2.0), (2.083, 5.0))
     rep = lb.snap_to_silences(cs, [(2.0, 2.5)], TV, min_blank=0.4, lead=0.15)
     assert cs[1].s == 2.083 and rep.rejected["praznina"] == 1  # 2,35 − 2,0 < 0,4
+
+
+# ==========================================================================
+# Tišina po jačini zvuka (krug 36)
+# ==========================================================================
+
+
+def test_tisine_po_jacini_i_prag_za_tih_snimak():
+    import numpy as np
+
+    from subtitis import pauses
+
+    sr = pauses.SAMPLE_RATE
+    loud, quiet = np.full(sr, 0.5), np.zeros(sr // 2)
+    audio = np.concatenate([loud, quiet, loud])
+    assert pauses.energy_silences(audio) == [(1.0, 1.5)]
+    assert pauses.energy_silences(audio * 0.02) == [(1.0, 1.5)], "tih govor nije tišina"
+    assert pauses.energy_silences(np.array([])) == []
+    assert pauses.merge([(1.0, 1.4), (3.0, 3.5)], [(1.2, 1.6)], None) == [(1.0, 1.6), (3.0, 3.5)]
+
+
+def test_kratka_praznina_produzava_prethodni_natpis():
+    cs = _cues((0.0, 2.0), (2.083, 5.0))
+    rep = lb.snap_to_silences(cs, [(2.0, 2.5)], TV, min_blank=0.4, lead=0.15, hold_previous=True)
+    assert (cs[0].e, cs[1].s) == (2.267, 2.35) and rep.held == 1 and not rep.rejected["praznina"]
+    cs = _cues((0.0, 6.9), (6.983, 9.0))  # prethodni bi prešao max_duration
+    rep = lb.snap_to_silences(cs, [(6.9, 7.4)], TV, min_blank=0.4, lead=0.15, hold_previous=True)
+    assert (cs[0].e, cs[1].s) == (6.9, 6.983) and rep.rejected["praznina"] == 1

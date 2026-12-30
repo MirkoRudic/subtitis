@@ -536,12 +536,26 @@ def _snap_to_silences(job_id: str, cues: list, prof: Any, log: Callable[[str], N
     if pf is None:
         log(f"vreme po tišini: preskočeno — posao nema {pauses_mod.PAUSES_FILE}")
         return {"skipped": f"posao nema {pauses_mod.PAUSES_FILE}"}
-    rep = linebreak.snap_to_silences(cues, pf.silences, prof, min_blank=linebreak.SNAP_MIN_BLANK)
+    by_level = cfg.silence_by_level()
+    silences = pf.silences
+    if by_level:
+        if pf.energy_silences is None:
+            pauses_mod.add_energy(job_id, pf, log) if (
+                cfg.job_dir(job_id) / "source.wav"
+            ).exists() else log("vreme po tišini: nema tišina po jačini zvuka (zvuk je obrisan)")
+        silences = pauses_mod.merge(pf.silences, pf.energy_silences)
+    rep = linebreak.snap_to_silences(
+        cues, silences, prof, min_blank=linebreak.SNAP_MIN_BLANK, hold_previous=by_level,
+    )
     log(
-        f"vreme po tišini: početak pomeren {len(rep.starts)}, kraj skraćen {len(rep.ends)}; "
+        f"vreme po tišini: početak pomeren {len(rep.starts)}, kraj skraćen {len(rep.ends)}, "
+        f"prethodni produžen {rep.held}; "
         "odbijeno " + ", ".join(f"{k} {v}" for k, v in rep.rejected.items())
     )
-    return {"starts": len(rep.starts), "ends": len(rep.ends), "rejected": rep.rejected}
+    return {
+        "starts": len(rep.starts), "ends": len(rep.ends), "held": rep.held,
+        "rejected": rep.rejected,
+    }
 
 
 def is_srt_job(job_id: str) -> bool:
