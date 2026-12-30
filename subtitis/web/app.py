@@ -2058,6 +2058,7 @@ def clip(job_id: str, start: float = 0.0, end: float = 0.0) -> Any:
          "-ss", f"{start:.3f}", "-t", f"{duration:.3f}", "-i", str(wav),
          "-ac", "1", "-ar", "16000", "-f", "wav", "pipe:1"],
         capture_output=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if proc.returncode != 0:
         raise HTTPException(500, f"ffmpeg: {proc.stderr.decode('utf-8', 'replace')[:300]}")

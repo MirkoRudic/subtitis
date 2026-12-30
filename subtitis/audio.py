@@ -137,7 +137,9 @@ def normalize(src_path: str | Path, dst_path: str | Path) -> float:
         "-acodec", CODEC,
         str(dst),
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    # Bez CREATE_NO_WINDOW svaki ffmpeg iz `pythonw` otvori prozor konzole.
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if proc.returncode != 0:
         raise SubtitisError(
             f"ffmpeg nije uspeo (izlazni kod {proc.returncode}) na '{src.name}'.\n"

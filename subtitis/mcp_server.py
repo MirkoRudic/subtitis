@@ -232,7 +232,8 @@ def spawn_wmi(cmd: list[str], env: dict[str, str]) -> None:
     )
     enc = base64.b64encode(script.encode("utf-16-le")).decode()
     r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", enc],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode != 0:
         raise ToolError(f"WMI pokretanje nije uspelo (kod {r.returncode}): {r.stderr.strip()[:300]}")
 
@@ -262,13 +263,15 @@ def _port_owner(port: int) -> dict[str, Any] | None:
         " @{pid=$c.OwningProcess; exe=$p.ExecutablePath} | ConvertTo-Json -Compress }"
     )
     r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                       capture_output=True, text=True, timeout=30)
+                       capture_output=True, text=True, timeout=30,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = r.stdout.strip()
     return json.loads(out) if out else None
 
 
 def _kill(pid: int) -> None:
-    subprocess.run(["taskkill", "/PID", str(int(pid)), "/F"], capture_output=True, timeout=30)
+    subprocess.run(["taskkill", "/PID", str(int(pid)), "/F"], capture_output=True, timeout=30,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _port_open(port: int) -> bool:

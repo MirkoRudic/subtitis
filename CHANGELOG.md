@@ -45,3 +45,4 @@ red po krugu; javni repozitorijum počinje jednim commitom nad očišćenim stan
 - **Krug 34** (2026-11-30) — sopstveni prozor (`appwindow.py`, WebView2 preko pywebview; Edge `--app` ostaje rezerva): X gasi Subtitis, osim dok obrada radi ili uz Podešavanja → Prozor → „ostani pored sata kad se zatvori“ (tada se prozor samo sakrije); drugi start dovodi prozor napred (`/api/prikazi`); ažuriranje gleda vidljivost prozora; 1.7.0.
 - **Krug 35** (2026-11-30) — X dok obrada radi više ne sakriva prozor tiho nego pita u našem prozoru: Nastavi u pozadini / Prekini i ugasi / Otkaži (kao programi za render; `/api/prozor`); 1.7.1.
 - **1.7.2** (2026-12-03) — prozor i dugme na traci nose ikonicu Subtitisa, ne Python-a (appwindow 1.3).
+- **1.7.3** (2026-12-30) — ffmpeg, git i PowerShell se pokreću bez prozora konzole (`CREATE_NO_WINDOW`): dashboard radi u `pythonw`, pa je svaki prepis otvarao prozor i uzimao fokus.
